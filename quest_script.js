@@ -5,7 +5,7 @@
 
     const CONFIG = {
         NAME: "Orion",
-        VERSION: "v4.11.5",
+        VERSION: "v4.12.0",
         THEME: "#5865F2",               // discord blurple
         SUCCESS: "#23a55a",
         WARN: "#f0b232",
@@ -1218,6 +1218,7 @@
                         </div>
                     </div>
                     <div id="orion-controls">
+                        <button type="button" class="ctrl-btn icon-only" id="orion-refresh" title="Check for new quests" aria-label="Check for new quests">${ICONS.REFRESH}</button>
                         <button type="button" class="ctrl-btn icon-only" id="orion-goto-quests" title="Open Quests Home">${ICONS.COMPASS}</button>
                         <button type="button" class="ctrl-btn icon-only active" id="orion-toggle-logs" title="Toggle Console">${ICONS.TERM}</button>
                         <button type="button" class="ctrl-btn icon-only" id="orion-opts" title="Settings">${ICONS.OPT}</button>
@@ -3077,25 +3078,18 @@
 
         // Read-only notifications; do not change the original picker or runner.
         const knownQuestIds = new Set(getQuests().map(q => q.id));
-        const refreshButton = document.createElement('button');
-        refreshButton.type = 'button';
-        refreshButton.className = 'ctrl-btn icon-only';
-        refreshButton.title = 'Check for new quests';
-        refreshButton.innerHTML = ICONS.REFRESH;
-        refreshButton.setAttribute('aria-label', 'Check for new quests');
-        const questsHome = document.getElementById('orion-goto-quests');
-        questsHome?.before(refreshButton);
+        const refreshButton = document.getElementById('orion-refresh');
         const checkForNewQuests = () => {
             if (!RUNTIME.running) return;
             const fresh = getQuests().filter(q => q && !q.userStatus?.completedAt && notExpired(q) && q.id !== CONST.ID && !knownQuestIds.has(q.id));
             for (const q of fresh) knownQuestIds.add(q.id);
             Logger.log(fresh.length ? '[Refresh] New quests in Discord: ' + fresh.map(q => q.config?.messages?.questName ?? q.id).join(', ') : '[Refresh] No new quests in the local quest list.', 'info');
         };
-        refreshButton.addEventListener('click', checkForNewQuests);
+        refreshButton?.addEventListener('click', checkForNewQuests);
         const refreshTimer = setInterval(checkForNewQuests, 4 * 60 * 60 * 1000);
         RUNTIME.cleanups.add(() => {
             clearInterval(refreshTimer);
-            refreshButton.removeEventListener('click', checkForNewQuests);
+            refreshButton?.removeEventListener('click', checkForNewQuests);
         });
 
         const allQuests = getQuests();
