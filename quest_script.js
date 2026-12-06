@@ -5,7 +5,7 @@
 
     const CONFIG = {
         NAME: "Orion",
-        VERSION: "v4.11.5",
+        VERSION: "v4.12.0",
         THEME: "#5865F2",               // discord blurple
         SUCCESS: "#23a55a",
         WARN: "#f0b232",
@@ -146,6 +146,7 @@
         CHECK: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>`,
         CLOCK: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/><path d="M12.5 7H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>`,
         STOP: `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h12v12H6z"/></svg>`,
+        REFRESH: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7a9 9 0 0 0-15-2L2 8"/><path d="M2 3v5h5"/><path d="M4 17a9 9 0 0 0 15 2l3-3"/><path d="M22 21v-5h-5"/></svg>`,
         COMPASS: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>`,
         TERM: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>`,
         MINIMIZE: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>`
@@ -353,7 +354,7 @@
 
     /* ── UI + logger ──────────────────────────────────────────── */
     const Logger = {
-        root: null, tasks: new Map(), tickerId: null, _hotkey: null, logsOpen: true,
+        root: null, tasks: new Map(), tickerId: null, _hotkey: null, logsOpen: false,
 
         init() {
             const oldUI = document.getElementById('orion-ui'); if (oldUI) oldUI.remove();
@@ -426,6 +427,23 @@
                 #orion-consent *::before,
                 #orion-consent *::after {
                     box-sizing: border-box;
+                }
+
+                /* Shared visual tokens for the existing Orion surfaces. */
+                #orion-ui, #orion-consent, #orion-unhide-pill {
+                    --orion-control-radius: 4px;
+                    --orion-row-gap: 6px;
+                    --orion-section-label-size: 12px;
+                }
+                #orion-ui button, #orion-consent button {
+                    font-family: inherit;
+                }
+                #orion-ui button:focus-visible,
+                #orion-consent button:focus-visible,
+                #orion-ui input:focus-visible,
+                #orion-consent input:focus-visible {
+                    outline: 2px solid var(--orion-brand);
+                    outline-offset: 2px;
                 }
 
                 /* Header */
@@ -505,7 +523,7 @@
                     color: var(--orion-interactive-active);
                 }
                 #orion-ui .ctrl-stop {
-                    height: 24px;
+                    height: 28px;
                     padding: 0 8px;
                     margin-left: 2px;
                     border-radius: 3px;
@@ -561,6 +579,8 @@
                     border-bottom: 1px solid var(--orion-border);
                     cursor: pointer;
                 }
+                #orion-ui .settings-row { gap: 12px; }
+                #orion-ui .settings-row-label { min-width: 0; }
                 #orion-ui .settings-row:last-child {
                     border-bottom: none;
                 }
@@ -642,7 +662,7 @@
                     display: flex;
                     gap: 10px;
                     padding: 8px 10px 11px;
-                    margin-bottom: 6px;
+                    margin-bottom: var(--orion-row-gap);
                     align-items: center;
                     background: var(--orion-bg-secondary-alt);
                     border-radius: 4px;
@@ -769,7 +789,7 @@
                     height: 28px;
                     padding: 0 10px;
                     border: none;
-                    border-radius: 3px;
+                    border-radius: var(--orion-control-radius);
                     font-size: 12px;
                     font-weight: 500;
                     cursor: pointer;
@@ -855,7 +875,7 @@
                 #orion-ui .picker-quest-list {
                     display: flex;
                     flex-direction: column;
-                    gap: 4px;
+                    gap: var(--orion-row-gap);
                     flex: 1 1 auto;
                     min-height: 80px;
                     overflow-y: auto;
@@ -864,7 +884,7 @@
                 #orion-ui .quest-pick {
                     display: flex;
                     gap: 10px;
-                    padding: 7px 10px;
+                    padding: 8px 10px;
                     background: var(--orion-bg-secondary-alt);
                     border-radius: 4px;
                     border: 1px solid var(--orion-border);
@@ -971,7 +991,7 @@
                     height: 32px;
                     padding: 0 12px;
                     border: none;
-                    border-radius: 3px;
+                    border-radius: var(--orion-control-radius);
                     font-size: 13px;
                     font-weight: 500;
                     cursor: pointer;
@@ -1006,6 +1026,13 @@
                     cursor: not-allowed;
                 }
 
+                #orion-ui .empty-state {
+                    text-align: center;
+                    padding: 24px 12px;
+                    color: var(--orion-text-muted);
+                    font-size: 13px;
+                }
+
                 /* Console Output */
                 #orion-logs-wrap {
                     flex: 0 0 auto;
@@ -1023,7 +1050,7 @@
                     align-items: center;
                     height: 26px;
                     padding: 0 12px;
-                    font-size: 11px;
+                    font-size: var(--orion-section-label-size);
                     font-weight: 600;
                     color: var(--orion-header-secondary);
                     border-bottom: 1px solid var(--orion-border);
@@ -1057,7 +1084,7 @@
                 #orion-ui .log-ts {
                     color: var(--orion-text-muted);
                     min-width: 50px;
-                    font-size: 10px;
+                    font-size: 11px;
                     user-select: text;
                     flex-shrink: 0;
                 }
@@ -1113,12 +1140,13 @@
                 #orion-consent .orion-modal {
                     width: 440px;
                     max-width: 92vw;
+                    max-height: 90vh;
+                    overflow-y: auto;
                     background: var(--orion-bg-primary);
                     border: 1px solid var(--orion-border);
                     border-radius: 4px;
                     box-shadow: var(--elevation-high, 0 8px 16px rgba(0, 0, 0, 0.24));
                     color: var(--orion-text-normal);
-                    overflow: hidden;
                 }
                 #orion-consent .orion-modal-head {
                     padding: 16px 16px 0;
@@ -1217,10 +1245,11 @@
                         </div>
                     </div>
                     <div id="orion-controls">
-                        <button type="button" class="ctrl-btn icon-only" id="orion-goto-quests" title="Open Quests Home">${ICONS.COMPASS}</button>
-                        <button type="button" class="ctrl-btn icon-only active" id="orion-toggle-logs" title="Toggle Console">${ICONS.TERM}</button>
-                        <button type="button" class="ctrl-btn icon-only" id="orion-opts" title="Settings">${ICONS.OPT}</button>
-                        <button type="button" class="ctrl-btn icon-only ctrl-hide" id="orion-close" title="Hide (Shift + .)">${ICONS.MINIMIZE}</button>
+                        <button type="button" class="ctrl-btn icon-only" id="orion-refresh" title="Check for new quests" aria-label="Check for new quests">${ICONS.REFRESH}</button>
+                        <button type="button" class="ctrl-btn icon-only" id="orion-goto-quests" title="Open Quests Home" aria-label="Open Quests Home">${ICONS.COMPASS}</button>
+                        <button type="button" class="ctrl-btn icon-only" id="orion-toggle-logs" title="Toggle Console" aria-label="Toggle Console">${ICONS.TERM}</button>
+                        <button type="button" class="ctrl-btn icon-only" id="orion-opts" title="Settings" aria-label="Settings">${ICONS.OPT}</button>
+                        <button type="button" class="ctrl-btn icon-only ctrl-hide" id="orion-close" title="Hide (Shift + .)" aria-label="Hide (Shift + .)">${ICONS.MINIMIZE}</button>
                         <button type="button" class="ctrl-btn ctrl-stop" id="orion-stop" title="Stop Script">${ICONS.STOP} Stop</button>
                     </div>
                 </div>
@@ -1264,8 +1293,8 @@
                         <span><kbd class="orion-kbd">Shift</kbd> + <kbd class="orion-kbd">.</kbd></span>
                     </div>
                 </div>
-                <div id="orion-body"><div style="text-align:center; padding:28px 16px; color:var(--orion-text-muted); font-size:13px;">Initializing...</div></div>
-                <div id="orion-logs-wrap">
+                <div id="orion-body"><div class="empty-state">Initializing...</div></div>
+                <div id="orion-logs-wrap" style="display: none;">
                     <div id="orion-logs-head">
                         <span>Console</span>
                         <span class="logs-clear-btn" id="orion-clear-logs">Clear</span>
@@ -1546,7 +1575,7 @@
             if (document.getElementById('orion-picker-form')) return;
             const body = document.getElementById('orion-body');
             if (!body) return;
-            if (!this.tasks.size) return body.innerHTML = `<div style="text-align:center; padding:28px 16px; color:var(--orion-text-muted); font-size:13px;">Waiting for tasks...</div>`;
+            if (!this.tasks.size) return body.innerHTML = `<div class="empty-state">Waiting for tasks...</div>`;
 
             const sorted = [...this.tasks.entries()].sort((a, b) => {
                 const ta = a[1], tb = b[1];
@@ -1728,7 +1757,7 @@
                         ` : ''}
 
                         <div id="orion-quest-list" class="picker-quest-list">${items.map(buildCard).join('')}
-                            <div id="orion-no-quests" style="display: none; margin: auto; padding: 24px 0; text-align: center; color: var(--orion-text-muted); font-size: 13px;">
+                            <div id="orion-no-quests" class="empty-state" style="display: none; margin: auto;">
                                 No matching quests
                             </div>
                         </div>
@@ -3073,6 +3102,22 @@
             }
         }
         if (!RUNTIME.running) return;
+
+        // Read-only notifications; do not change the original picker or runner.
+        const knownQuestIds = new Set(getQuests().map(q => q.id));
+        const refreshButton = document.getElementById('orion-refresh');
+        const checkForNewQuests = () => {
+            if (!RUNTIME.running) return;
+            const fresh = getQuests().filter(q => q && !q.userStatus?.completedAt && notExpired(q) && q.id !== CONST.ID && !knownQuestIds.has(q.id));
+            for (const q of fresh) knownQuestIds.add(q.id);
+            Logger.log(fresh.length ? '[Refresh] New quests in Discord: ' + fresh.map(q => q.config?.messages?.questName ?? q.id).join(', ') : '[Refresh] No new quests in the local quest list.', 'info');
+        };
+        refreshButton?.addEventListener('click', checkForNewQuests);
+        const refreshTimer = setInterval(checkForNewQuests, 4 * 60 * 60 * 1000);
+        RUNTIME.cleanups.add(() => {
+            clearInterval(refreshTimer);
+            refreshButton?.removeEventListener('click', checkForNewQuests);
+        });
 
         const allQuests = getQuests();
         let quests = allQuests.filter(q =>

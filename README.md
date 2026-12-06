@@ -137,3 +137,7 @@ This project is licensed under the [MIT License](./LICENSE.md).
 ## ⚠️ Disclaimer
 
 This tool interacts with Discord client internals and is provided strictly for educational purposes and protocol research. Use in compliance with applicable terms of service.
+
+
+### Quest notifications
+While Orion is open, the refresh button and four-hour timer check Discord's local quest list and log newly observed quests. They do not restart the runner, request fresh server data, or keep Orion open after its normal shutdown.
