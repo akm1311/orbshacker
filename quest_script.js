@@ -5,7 +5,7 @@
 
     const CONFIG = {
         NAME: "Orion",
-        VERSION: "v4.12.0",
+        VERSION: "v4.11.5",
         THEME: "#5865F2",               // discord blurple
         SUCCESS: "#23a55a",
         WARN: "#f0b232",
@@ -146,7 +146,6 @@
         CHECK: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>`,
         CLOCK: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/><path d="M12.5 7H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>`,
         STOP: `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h12v12H6z"/></svg>`,
-        REFRESH: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11a8 8 0 0 0-15-4M4 4v4h4M4 13a8 8 0 0 0 15 4M20 20v-4h-4"/></svg>`,
         COMPASS: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>`,
         TERM: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>`,
         MINIMIZE: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>`
@@ -1218,7 +1217,6 @@
                         </div>
                     </div>
                     <div id="orion-controls">
-                        <button type="button" class="ctrl-btn icon-only" id="orion-refresh" title="Check for new quests">${ICONS.REFRESH}</button>
                         <button type="button" class="ctrl-btn icon-only" id="orion-goto-quests" title="Open Quests Home">${ICONS.COMPASS}</button>
                         <button type="button" class="ctrl-btn icon-only active" id="orion-toggle-logs" title="Toggle Console">${ICONS.TERM}</button>
                         <button type="button" class="ctrl-btn icon-only" id="orion-opts" title="Settings">${ICONS.OPT}</button>
@@ -3076,31 +3074,28 @@
         }
         if (!RUNTIME.running) return;
 
-        const known = new Set(getQuests().map(q => q.id));
-        let checking = false;
-        const check = async () => {
-            if (checking || !RUNTIME.running) return;
-            checking = true;
-            try {
-                const response = await Mods.API.get({ url: '/quests/@me' });
-                if (!RUNTIME.running) return;
-                const body = response?.body;
-                const quests = Array.isArray(body) ? body : body?.quests;
-                if (!Array.isArray(quests)) throw new Error('Unexpected quest response');
-                const fresh = quests.filter(q => q.id && !known.has(q.id) && notExpired(q));
-                for (const q of quests) known.add(q.id);
-                Logger.log(fresh.length ? 'New quests: ' + fresh.map(q => q.config?.messages?.questName ?? q.id).join(', ') : 'No new quests.', 'info');
-            } catch (e) {
-                if (RUNTIME.running) Logger.log('Quest check failed: ' + (e?.message ?? e), 'warn');
-            } finally { checking = false; }
+        // Read-only notifications; do not change the original picker or runner.
+        const knownQuestIds = new Set(getQuests().map(q => q.id));
+        const refreshButton = document.createElement('button');
+        refreshButton.type = 'button';
+        refreshButton.className = 'ctrl-btn icon-only';
+        refreshButton.title = 'Check for new quests';
+        refreshButton.textContent = '↻';
+        const questsHome = document.getElementById('orion-goto-quests');
+        questsHome?.before(refreshButton);
+        const checkForNewQuests = () => {
+            if (!RUNTIME.running) return;
+            const fresh = getQuests().filter(q => q && !q.userStatus?.completedAt && notExpired(q) && q.id !== CONST.ID && !knownQuestIds.has(q.id));
+            for (const q of fresh) knownQuestIds.add(q.id);
+            Logger.log(fresh.length ? '[Refresh] New quests in Discord: ' + fresh.map(q => q.config?.messages?.questName ?? q.id).join(', ') : '[Refresh] No new quests in the local quest list.', 'info');
         };
-        const button = document.getElementById('orion-refresh');
-        button?.addEventListener('click', check);
-        const timer = setInterval(check, 4 * 60 * 60 * 1000);
+        refreshButton.addEventListener('click', checkForNewQuests);
+        const refreshTimer = setInterval(checkForNewQuests, 4 * 60 * 60 * 1000);
         RUNTIME.cleanups.add(() => {
-            clearInterval(timer);
-            button?.removeEventListener('click', check);
+            clearInterval(refreshTimer);
+            refreshButton.removeEventListener('click', checkForNewQuests);
         });
+
         const allQuests = getQuests();
         let quests = allQuests.filter(q =>
             !q.userStatus?.completedAt
@@ -3115,7 +3110,7 @@
             } else {
                 Logger.log('[System] All available quests are completed!', 'success');
             }
-            return;
+            return Logger.shutdown();
         }
 
         const pickerResult = await Logger.showQuestPicker(quests);
@@ -3305,7 +3300,7 @@
             return;
         }
 
-        Logger.log('[System] Waiting for new quest notifications. Click Stop to close.', 'info');
+        Logger.shutdown();
     }
 
     main().catch(e => {
