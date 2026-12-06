@@ -354,7 +354,7 @@
 
     /* ── UI + logger ──────────────────────────────────────────── */
     const Logger = {
-        root: null, tasks: new Map(), tickerId: null, _hotkey: null, logsOpen: true,
+        root: null, tasks: new Map(), tickerId: null, _hotkey: null, logsOpen: false,
 
         init() {
             const oldUI = document.getElementById('orion-ui'); if (oldUI) oldUI.remove();
@@ -1247,7 +1247,7 @@
                     <div id="orion-controls">
                         <button type="button" class="ctrl-btn icon-only" id="orion-refresh" title="Check for new quests" aria-label="Check for new quests">${ICONS.REFRESH}</button>
                         <button type="button" class="ctrl-btn icon-only" id="orion-goto-quests" title="Open Quests Home" aria-label="Open Quests Home">${ICONS.COMPASS}</button>
-                        <button type="button" class="ctrl-btn icon-only active" id="orion-toggle-logs" title="Toggle Console" aria-label="Toggle Console">${ICONS.TERM}</button>
+                        <button type="button" class="ctrl-btn icon-only" id="orion-toggle-logs" title="Toggle Console" aria-label="Toggle Console">${ICONS.TERM}</button>
                         <button type="button" class="ctrl-btn icon-only" id="orion-opts" title="Settings" aria-label="Settings">${ICONS.OPT}</button>
                         <button type="button" class="ctrl-btn icon-only ctrl-hide" id="orion-close" title="Hide (Shift + .)" aria-label="Hide (Shift + .)">${ICONS.MINIMIZE}</button>
                         <button type="button" class="ctrl-btn ctrl-stop" id="orion-stop" title="Stop Script">${ICONS.STOP} Stop</button>
@@ -1294,7 +1294,7 @@
                     </div>
                 </div>
                 <div id="orion-body"><div class="empty-state">Initializing...</div></div>
-                <div id="orion-logs-wrap">
+                <div id="orion-logs-wrap" style="display: none;">
                     <div id="orion-logs-head">
                         <span>Console</span>
                         <span class="logs-clear-btn" id="orion-clear-logs">Clear</span>
