@@ -29,6 +29,7 @@ No fake executable binaries (`.exe`). No background spoofers. Just paste into Di
   - **Auto-Enroll**: Automatically discovers and accepts all available quests.
   - **Auto-Claim**: Immediately claims in-game items, cosmetics, or Discord Orbs upon completion.
   - **Audio Cue on Completion**: Plays an instant audio chime notification when quests finish (enabled by default).
+- **🔄 Refresh quests without restarting**: Click the refresh icon in Orion to check for newly available quests. Orion also checks every four hours while Discord and the script remain running, and stays open after a batch completes.
 - **🖥️ Native Interactive UI & Quick Controls**:
   - Renders a clean, responsive modal directly inside Discord with real-time progress bars, individual quest checkboxes, reward filters, and settings toggles.
   - **Live Settings Drawer (⚙️)**: Easily change max concurrency, toggle sound, configure random cycle delays, or toggle auto-enrollment and auto-claim on the fly.
