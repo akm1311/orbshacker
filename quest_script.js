@@ -5,7 +5,7 @@
 
     const CONFIG = {
         NAME: "Orion",
-        VERSION: "v4.11.5",
+        VERSION: "v4.12.0",
         THEME: "#5865F2",               // discord blurple
         SUCCESS: "#23a55a",
         WARN: "#f0b232",
@@ -20,7 +20,8 @@
                                         // ends the quest heartbeat itself on completion, so this
                                         // only extends the "Playing ..." presence.
         MAX_LOG_ITEMS: 60,              // UI log limit
-        GAME_CONCURRENCY: 15            // maximum game quests to run in parallel
+        GAME_CONCURRENCY: 15,           // maximum game quests to run in parallel
+        QUEST_REFRESH_MS: 4 * 60 * 60 * 1000
     };
 
     /* ── internal system limits (DO NOT EDIT) ─────────────────── */
@@ -41,7 +42,8 @@
         autoClaim: false,               // whether to try auto-claiming quest rewards
         playSound: true,                // whether to play an audio cue on quest completion
         randomDelay: false,             // whether to inject randomized 1-30min idle gaps between quests (anti-detection)
-        parallelGames: true             // whether to run multiple game quests in parallel
+        parallelGames: true,            // whether to run multiple game quests in parallel
+        refreshRequested: false
     };
 
     /* ── audio cue ───────────────────────────────────────────────── */
@@ -146,6 +148,7 @@
         CHECK: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>`,
         CLOCK: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/><path d="M12.5 7H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>`,
         STOP: `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h12v12H6z"/></svg>`,
+        REFRESH: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-4M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 4M20 20v-4h-4"/></svg>`,
         COMPASS: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>`,
         TERM: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>`,
         MINIMIZE: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>`
@@ -1217,6 +1220,7 @@
                         </div>
                     </div>
                     <div id="orion-controls">
+                        <button type="button" class="ctrl-btn icon-only" id="orion-refresh" title="Check for new quests">${ICONS.REFRESH}</button>
                         <button type="button" class="ctrl-btn icon-only" id="orion-goto-quests" title="Open Quests Home">${ICONS.COMPASS}</button>
                         <button type="button" class="ctrl-btn icon-only active" id="orion-toggle-logs" title="Toggle Console">${ICONS.TERM}</button>
                         <button type="button" class="ctrl-btn icon-only" id="orion-opts" title="Settings">${ICONS.OPT}</button>
@@ -1283,6 +1287,7 @@
             document.body.appendChild(this.pill);
 
             window.Orion = {
+                refresh: () => { RUNTIME.refreshRequested = true; },
                 toggle: () => this.toggle(),
                 show: () => { if (this.root?.style.display === 'none') this.toggle(); },
                 hide: () => { if (this.root?.style.display !== 'none') this.toggle(); }
@@ -1363,6 +1368,10 @@
                 }
             });
 
+            document.getElementById('orion-refresh')?.addEventListener('click', () => {
+                RUNTIME.refreshRequested = true;
+                this.log('[Refresh] Manual quest check requested.', 'info');
+            });
             document.getElementById('orion-goto-quests')?.addEventListener('click', () => {
                 if (Mods.Router?.transitionTo) Mods.Router.transitionTo('/quest-home');
                 else window.location.hash = '/quest-home';
@@ -3057,54 +3066,77 @@
         return Promise.allSettled(executing);
     }
 
+    const readQuests = () => {
+        const quests = Mods.QuestStore?.quests;
+        return quests instanceof Map ? [...quests.values()] : Object.values(quests ?? {});
+    };
+    const eligibleQuests = quests => quests.filter(q =>
+        q && !q.userStatus?.completedAt && notExpired(q)
+        && q.id !== CONST.ID && !Tasks.skipped.has(q.id)
+    );
+
     async function main() {
         Logger.init();
         if (!loadModules()) return Logger.log('[System] Failed to load Discord modules. Aborting.', 'err');
 
-        const getQuests = () => {
-            const q = Mods.QuestStore.quests;
-            return q instanceof Map ? [...q.values()] : Object.values(q);
-        };
-
-        if (!getQuests().length) {
+        if (!readQuests().length) {
             Logger.log('[System] Waiting for Discord to send its quest list...', 'info');
-            for (let waited = 0; waited < 15000 && !getQuests().length && RUNTIME.running; waited += 250) {
-                await new Promise(r => setTimeout(r, 250));
+            for (let waited = 0; waited < 15000 && !readQuests().length && RUNTIME.running; waited += 250) {
+                await sleep(250);
             }
         }
         if (!RUNTIME.running) return;
 
-        const allQuests = getQuests();
-        let quests = allQuests.filter(q =>
-            !q.userStatus?.completedAt
-            && notExpired(q)
-            && q.id !== CONST.ID
-            && !Tasks.skipped.has(q.id)
-        );
+        const seenQuests = new Set();
+        const selectedQuests = new Set();
+        let lastRefresh = Date.now();
+        let currentQuests = readQuests();
+        let scanning = false;
+        let wasBusy = false;
 
-        if (!quests.length) {
-            if (!allQuests.length) {
-                Logger.log('[System] Discord has not given this client a quest list. Reload Discord (Ctrl+R) and paste again.', 'err');
-            } else {
-                Logger.log('[System] All available quests are completed!', 'success');
+        async function refreshQuests(reason) {
+            if (scanning || !RUNTIME.running) return;
+            scanning = true;
+            RUNTIME.refreshRequested = false;
+            try {
+                let quests = readQuests();
+                try {
+                    const account = Mods.UserStore?.getCurrentUser?.()?.id;
+                    const response = await Mods.API.get({ url: '/quests/@me' });
+                    if (!RUNTIME.running) return;
+                    if (account !== Mods.UserStore?.getCurrentUser?.()?.id) throw new Error('signed-in account changed');
+                    const body = response?.body;
+                    const fresh = Array.isArray(body) ? body : (Array.isArray(body?.quests) ? body.quests : null);
+                    if (fresh) quests = fresh;
+                } catch (error) {
+                    Logger.log(`[Refresh] Could not request updated quests: ${error?.message ?? error}. Using cached quests.`, 'warn');
+                }
+                currentQuests = quests;
+                lastRefresh = Date.now();
+                const available = eligibleQuests(quests).filter(q =>
+                    !seenQuests.has(q.id) && !selectedQuests.has(q.id)
+                );
+                if (!available.length) {
+                    Logger.log(`[Refresh] No new quests (${reason}).`, 'info');
+                    return;
+                }
+                Logger.log(`[Refresh] Found ${available.length} quest(s) (${reason}).`, 'success');
+                const selection = await Logger.showQuestPicker(available);
+                if (!RUNTIME.running) return;
+                for (const quest of available) seenQuests.add(quest.id);
+                for (const id of selection.selectedQuests) selectedQuests.add(id);
+                RUNTIME.autoEnroll = selection.autoEnroll;
+                RUNTIME.autoClaim = selection.autoClaim;
+                RUNTIME.playSound = selection.playSound;
+                RUNTIME.randomDelay = selection.randomDelay;
+                RUNTIME.parallelGames = selection.parallelGames;
+            } finally {
+                scanning = false;
             }
-            return Logger.shutdown();
         }
 
-        const pickerResult = await Logger.showQuestPicker(quests);
+        await refreshQuests('startup');
         if (!RUNTIME.running) return;
-
-        RUNTIME.autoEnroll = pickerResult.autoEnroll;
-        RUNTIME.autoClaim = pickerResult.autoClaim;
-        RUNTIME.playSound = pickerResult.playSound;
-        RUNTIME.randomDelay = pickerResult.randomDelay;
-        RUNTIME.parallelGames = pickerResult.parallelGames;
-
-        if (pickerResult.selectedQuests.size === 0) {
-            Logger.log('[System] No quests selected. Shutting down.', 'info');
-            return Logger.shutdown();
-        }
-
         let loopCount = 1;
 
         while (RUNTIME.running) {
@@ -3124,10 +3156,14 @@
                     break;
                 }
 
-                quests = getQuests();
+                if (RUNTIME.refreshRequested || Date.now() - lastRefresh >= CONFIG.QUEST_REFRESH_MS) {
+                    await refreshQuests(RUNTIME.refreshRequested ? 'manual' : 'automatic');
+                }
+                if (!RUNTIME.running) break;
+                const quests = currentQuests;
 
                 const active = quests.filter(q =>
-                    pickerResult.selectedQuests.has(q.id)
+                    selectedQuests.has(q.id)
                     && !q.userStatus?.completedAt
                     && notExpired(q)
                     && q.id !== CONST.ID
@@ -3135,11 +3171,18 @@
                 );
 
                 if (!active.length) {
-                    const summary = summarizeRun(Tasks.outcomes);
-                    Logger.log(`[System] ${summary.line}`, summary.blocked || summary.failed ? 'warn' : 'success');
-                    if (summary.playDone) Sound.play('done');
-                    break;
+                    if (wasBusy) {
+                        const summary = summarizeRun(Tasks.outcomes);
+                        Logger.log(`[System] ${summary.line} Waiting for new quests.`, summary.blocked || summary.failed ? 'warn' : 'success');
+                        if (summary.playDone) Sound.play('done');
+                        Tasks.outcomes.clear();
+                        wasBusy = false;
+                    }
+                    selectedQuests.clear();
+                    await sleep(1000);
+                    continue;
                 }
+                wasBusy = true;
 
                 const queues = { video: [], game: [] };
                 const scheduledInfo = [];
@@ -3248,8 +3291,7 @@
                     const pVideos = runConcurrent(queues.video, 2);
                     await Promise.all([pGames, pVideos]);
                 } else {
-                    if (active.length === 0) { Logger.log('[System] All available quests are completed!', 'success'); break; }
-                    else await sleep(rnd(4000, 6000));
+                    await sleep(rnd(4000, 6000));
                 }
 
                 if (!RUNTIME.running) break;
@@ -3270,12 +3312,6 @@
                 await sleep(3000);
                 loopCount++;
             }
-        }
-
-        const hasUnclaimed = [...Logger.tasks.values()].some(t => t.claimable && !t.removing);
-        if (hasUnclaimed) {
-            Logger.log('[System] Quest cycle finished. Claim your rewards above, then click Stop.', 'info');
-            return;
         }
 
         Logger.shutdown();
