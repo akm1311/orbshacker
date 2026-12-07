@@ -3104,12 +3104,13 @@
         if (!RUNTIME.running) return;
 
         // Read-only notifications; do not change the original picker or runner.
-        const knownQuestIds = new Set(getQuests().map(q => q.id));
+        const eligibleQuestIds = () => new Set(getQuests().filter(q => q && !q.userStatus?.completedAt && notExpired(q) && q.id !== CONST.ID).map(q => q.id));
+        let knownQuestIds = eligibleQuestIds();
         const refreshButton = document.getElementById('orion-refresh');
         const checkForNewQuests = () => {
             if (!RUNTIME.running) return;
             const fresh = getQuests().filter(q => q && !q.userStatus?.completedAt && notExpired(q) && q.id !== CONST.ID && !knownQuestIds.has(q.id));
-            for (const q of fresh) knownQuestIds.add(q.id);
+            knownQuestIds = eligibleQuestIds();
             Logger.log(fresh.length ? '[Refresh] New quests in Discord: ' + fresh.map(q => q.config?.messages?.questName ?? q.id).join(', ') : '[Refresh] No new quests in the local quest list.', 'info');
         };
         refreshButton?.addEventListener('click', checkForNewQuests);
