@@ -3103,22 +3103,34 @@
         }
         if (!RUNTIME.running) return;
 
-        // Read-only notifications; do not change the original picker or runner.
-        const eligibleQuestIds = () => new Set(getQuests().filter(q => q && !q.userStatus?.completedAt && notExpired(q) && q.id !== CONST.ID).map(q => q.id));
-        let knownQuestIds = eligibleQuestIds();
+        // Read-only quest listing; never enqueue or retry tasks from refresh.
+        const eligibleQuests = (entries) => entries.filter(q => q && !q.userStatus?.completedAt && notExpired(q) && q.id !== CONST.ID);
+        let knownQuestIds = new Set(eligibleQuests(getQuests()).map(q => q.id));
         const refreshButton = document.getElementById('orion-refresh');
-        const checkForNewQuests = () => {
+        const checkForNewQuests = (manual = false) => {
             if (!RUNTIME.running) return;
-            const fresh = getQuests().filter(q => q && !q.userStatus?.completedAt && notExpired(q) && q.id !== CONST.ID && !knownQuestIds.has(q.id));
-            knownQuestIds = eligibleQuestIds();
-            Logger.log(fresh.length ? '[Refresh] New quests in Discord: ' + fresh.map(q => q.config?.messages?.questName ?? q.id).join(', ') : '[Refresh] No new quests in the local quest list.', 'info');
-            Logger.log('[Refresh] Diagnostic: local entries=' + getQuests().length + ', eligible entries=' + knownQuestIds.size + ', newly observed=' + fresh.length + '. Local snapshot only; no server request.', 'info');
+            const entries = getQuests();
+            const eligible = eligibleQuests(entries);
+            const fresh = eligible.filter(q => !knownQuestIds.has(q.id));
+            knownQuestIds = new Set(eligible.map(q => q.id));
+            const name = q => q.config?.messages?.questName ?? q.id;
+            if (manual) {
+                Logger.log('[Refresh] Available quests (' + eligible.length + '):', 'info');
+                for (const q of eligible) {
+                    Logger.log('[Refresh] ' + name(q) + (Tasks.skipped.has(q.id) ? ' — skipped; manual completion required' : ''), 'info');
+                }
+                if (!eligible.length) Logger.log('[Refresh] No eligible quests in the local quest list.', 'info');
+            } else if (fresh.length) {
+                Logger.log('[Refresh] New quests in Discord: ' + fresh.map(name).join(', '), 'info');
+            }
+            if (manual) Logger.log('[Refresh] Diagnostic: local entries=' + entries.length + ', eligible entries=' + eligible.length + ', newly observed=' + fresh.length + '. Local snapshot only; no server request.', 'info');
         };
-        refreshButton?.addEventListener('click', checkForNewQuests);
-        const refreshTimer = setInterval(checkForNewQuests, 4 * 60 * 60 * 1000);
+        const manualRefresh = () => checkForNewQuests(true);
+        refreshButton?.addEventListener('click', manualRefresh);
+        const refreshTimer = setInterval(() => checkForNewQuests(false), 4 * 60 * 60 * 1000);
         RUNTIME.cleanups.add(() => {
             clearInterval(refreshTimer);
-            refreshButton?.removeEventListener('click', checkForNewQuests);
+            refreshButton?.removeEventListener('click', manualRefresh);
         });
 
         const allQuests = getQuests();
