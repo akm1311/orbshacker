@@ -140,4 +140,4 @@ This tool interacts with Discord client internals and is provided strictly for e
 
 
 ### Quest notifications
-While Orion is open, the refresh button and four-hour timer check Discord's local quest list and log newly observed quests. They do not restart the runner, request fresh server data, or keep Orion open after its normal shutdown.
+While Orion is open, the refresh button opens a collapsible, read-only Available quests panel showing all locally eligible, incomplete quests and their status at the time of refresh. Skipped or failed quests are marked as requiring manual completion. The four-hour timer updates the visible snapshot and announces newly observed eligible quests. Refresh does not alter the task picker, enqueue or retry tasks, request fresh server data, or keep Orion open after its normal shutdown.
