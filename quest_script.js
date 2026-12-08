@@ -1033,6 +1033,48 @@
                     font-size: 13px;
                 }
 
+                /* Read-only availability snapshot, separate from task controls. */
+                #orion-availability {
+                    flex: 0 0 auto;
+                    border-top: 1px solid var(--orion-border);
+                    background: var(--orion-bg-secondary-alt);
+                    padding: 8px 12px;
+                }
+                #orion-availability[hidden] { display: none; }
+                #orion-availability summary {
+                    cursor: pointer;
+                    color: var(--orion-header-primary);
+                    font-weight: 600;
+                }
+                #orion-availability-meta {
+                    color: var(--orion-text-muted);
+                    font-size: 11px;
+                    margin: 4px 0;
+                }
+                #orion-availability-list {
+                    max-height: 132px;
+                    overflow-y: auto;
+                    margin: 0;
+                    padding: 0;
+                    list-style: none;
+                }
+                #orion-availability-list li {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 2px;
+                    padding: 6px 0;
+                    border-bottom: 1px solid var(--orion-border);
+                    overflow-wrap: anywhere;
+                }
+                #orion-availability-list li:last-child { border-bottom: 0; }
+                #orion-availability-list .availability-status {
+                    font-size: 11px;
+                    color: var(--orion-text-muted);
+                }
+                #orion-availability-list .availability-status.manual {
+                    color: var(--orion-yellow);
+                }
+
                 /* Console Output */
                 #orion-logs-wrap {
                     flex: 0 0 auto;
@@ -1245,7 +1287,7 @@
                         </div>
                     </div>
                     <div id="orion-controls">
-                        <button type="button" class="ctrl-btn icon-only" id="orion-refresh" title="Check for new quests" aria-label="Check for new quests">${ICONS.REFRESH}</button>
+                        <button type="button" class="ctrl-btn icon-only" id="orion-refresh" title="Refresh available quests" aria-label="Refresh available quests">${ICONS.REFRESH}</button>
                         <button type="button" class="ctrl-btn icon-only" id="orion-goto-quests" title="Open Quests Home" aria-label="Open Quests Home">${ICONS.COMPASS}</button>
                         <button type="button" class="ctrl-btn icon-only" id="orion-toggle-logs" title="Toggle Console" aria-label="Toggle Console">${ICONS.TERM}</button>
                         <button type="button" class="ctrl-btn icon-only" id="orion-opts" title="Settings" aria-label="Settings">${ICONS.OPT}</button>
@@ -1294,6 +1336,11 @@
                     </div>
                 </div>
                 <div id="orion-body"><div class="empty-state">Initializing...</div></div>
+                <details id="orion-availability" hidden>
+                    <summary id="orion-availability-title">Available quests</summary>
+                    <div id="orion-availability-meta"></div>
+                    <ul id="orion-availability-list" aria-live="polite"></ul>
+                </details>
                 <div id="orion-logs-wrap" style="display: none;">
                     <div id="orion-logs-head">
                         <span>Console</span>
@@ -3107,12 +3154,51 @@
         const eligibleQuests = (entries) => entries.filter(q => q && !q.userStatus?.completedAt && notExpired(q) && q.id !== CONST.ID);
         let knownQuestIds = new Set(eligibleQuests(getQuests()).map(q => q.id));
         const refreshButton = document.getElementById('orion-refresh');
+        const renderAvailability = (eligible, reveal) => {
+            const panel = document.getElementById('orion-availability');
+            const heading = document.getElementById('orion-availability-title');
+            const list = document.getElementById('orion-availability-list');
+            const meta = document.getElementById('orion-availability-meta');
+            if (!panel || !heading || !list || !meta) return;
+            if (reveal) { panel.hidden = false; panel.open = true; }
+            if (panel.hidden) return;
+            heading.textContent = 'Available quests (' + eligible.length + ')';
+            meta.textContent = 'Local snapshot · ' + new Date().toLocaleTimeString();
+            const fragment = document.createDocumentFragment();
+            for (const q of eligible) {
+                const row = document.createElement('li');
+                const title = document.createElement('span');
+                title.textContent = q.config?.messages?.questName ?? String(q.id);
+                const status = document.createElement('span');
+                status.className = 'availability-status';
+                const task = Logger.tasks.get(q.id);
+                if (Tasks.skipped.has(q.id) || task?.failed || task?.status === 'FAILED') {
+                    status.textContent = 'Manual completion required';
+                    status.classList.add('manual');
+                } else if (task?.status === 'RUNNING') {
+                    status.textContent = 'Running at last refresh';
+                } else if (task?.pending || task?.status === 'QUEUE' || task?.status === 'PENDING') {
+                    status.textContent = 'Queued / pending at last refresh';
+                } else {
+                    status.textContent = 'Available in Discord';
+                }
+                row.append(title, status);
+                fragment.append(row);
+            }
+            if (!eligible.length) {
+                const empty = document.createElement('li');
+                empty.textContent = 'No eligible quests in the local list.';
+                fragment.append(empty);
+            }
+            list.replaceChildren(fragment);
+        };
         const checkForNewQuests = (manual = false) => {
             if (!RUNTIME.running) return;
             const entries = getQuests();
             const eligible = eligibleQuests(entries);
             const fresh = eligible.filter(q => !knownQuestIds.has(q.id));
             knownQuestIds = new Set(eligible.map(q => q.id));
+            renderAvailability(eligible, manual || fresh.length > 0);
             const name = q => q.config?.messages?.questName ?? q.id;
             if (manual) {
                 Logger.log('[Refresh] Available quests (' + eligible.length + '):', 'info');
