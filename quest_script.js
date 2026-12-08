@@ -3112,6 +3112,7 @@
             const fresh = getQuests().filter(q => q && !q.userStatus?.completedAt && notExpired(q) && q.id !== CONST.ID && !knownQuestIds.has(q.id));
             knownQuestIds = eligibleQuestIds();
             Logger.log(fresh.length ? '[Refresh] New quests in Discord: ' + fresh.map(q => q.config?.messages?.questName ?? q.id).join(', ') : '[Refresh] No new quests in the local quest list.', 'info');
+            Logger.log('[Refresh] Diagnostic: local entries=' + getQuests().length + ', eligible entries=' + knownQuestIds.size + ', newly observed=' + fresh.length + '. Local snapshot only; no server request.', 'info');
         };
         refreshButton?.addEventListener('click', checkForNewQuests);
         const refreshTimer = setInterval(checkForNewQuests, 4 * 60 * 60 * 1000);
