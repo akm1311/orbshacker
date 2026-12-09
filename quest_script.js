@@ -5,7 +5,7 @@
 
     const CONFIG = {
         NAME: "Orion",
-        VERSION: "v4.12.1",
+        VERSION: "v4.12.2",
         THEME: "#5865F2",               // discord blurple
         SUCCESS: "#23a55a",
         WARN: "#f0b232",
@@ -3206,7 +3206,7 @@
             q => !!q.userStatus?.completedAt || Tasks.outcomes.get(q.id) === 'completed',
             CONST.ID
         );
-        const knownQuestIds = new Set(initialEligible.map(q => String(q.id)));
+        let knownQuestIds = new Set(initialEligible.map(q => String(q.id)));
 
         const refreshButton = document.getElementById('orion-refresh');
         const renderAvailability = (entries, eligible, reveal) => {
