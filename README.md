@@ -137,3 +137,9 @@ This project is licensed under the [MIT License](./LICENSE.md).
 ## ⚠️ Disclaimer
 
 This tool interacts with Discord client internals and is provided strictly for educational purposes and protocol research. Use in compliance with applicable terms of service.
+
+
+### Quest availability refresh
+The header refresh button reads the quest list already held in Discord's local QuestStore and opens or updates Orion's compact availability snapshot. It does not make a server request. Incomplete, unexpired quests appear once: quests with task cards remain represented by those cards, while other eligible quests appear in the list. Failed or skipped but still incomplete quests remain visible with a manual-completion status. Empty stores and stores with no eligible quests have separate messages.
+
+Automatic discovery keeps its four-hour cadence. It updates an open snapshot and logs a short notice only when newly eligible quests appear; manual refresh always displays the current local snapshot and writes one concise diagnostic line. Refresh does not modify the picker or task lifecycle, retry work, or trigger enrollment or reward actions.

@@ -5,7 +5,7 @@
 
     const CONFIG = {
         NAME: "Orion",
-        VERSION: "v4.11.5",
+        VERSION: "v4.12.2",
         THEME: "#5865F2",               // discord blurple
         SUCCESS: "#23a55a",
         WARN: "#f0b232",
@@ -146,6 +146,7 @@
         CHECK: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>`,
         CLOCK: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/><path d="M12.5 7H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>`,
         STOP: `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h12v12H6z"/></svg>`,
+        REFRESH: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7a9 9 0 0 0-15-2L2 8"/><path d="M2 3v5h5"/><path d="M4 17a9 9 0 0 0 15 2l3-3"/><path d="M22 21v-5h-5"/></svg>`,
         COMPASS: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>`,
         TERM: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>`,
         MINIMIZE: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>`
@@ -353,7 +354,7 @@
 
     /* ── UI + logger ──────────────────────────────────────────── */
     const Logger = {
-        root: null, tasks: new Map(), tickerId: null, _hotkey: null, logsOpen: true,
+        root: null, tasks: new Map(), tickerId: null, _hotkey: null, logsOpen: false,
 
         init() {
             const oldUI = document.getElementById('orion-ui'); if (oldUI) oldUI.remove();
@@ -426,6 +427,23 @@
                 #orion-consent *::before,
                 #orion-consent *::after {
                     box-sizing: border-box;
+                }
+
+                /* Shared visual tokens for the existing Orion surfaces. */
+                #orion-ui, #orion-consent, #orion-unhide-pill {
+                    --orion-control-radius: 4px;
+                    --orion-row-gap: 6px;
+                    --orion-section-label-size: 12px;
+                }
+                #orion-ui button, #orion-consent button {
+                    font-family: inherit;
+                }
+                #orion-ui button:focus-visible,
+                #orion-consent button:focus-visible,
+                #orion-ui input:focus-visible,
+                #orion-consent input:focus-visible {
+                    outline: 2px solid var(--orion-brand);
+                    outline-offset: 2px;
                 }
 
                 /* Header */
@@ -505,7 +523,7 @@
                     color: var(--orion-interactive-active);
                 }
                 #orion-ui .ctrl-stop {
-                    height: 24px;
+                    height: 28px;
                     padding: 0 8px;
                     margin-left: 2px;
                     border-radius: 3px;
@@ -561,6 +579,8 @@
                     border-bottom: 1px solid var(--orion-border);
                     cursor: pointer;
                 }
+                #orion-ui .settings-row { gap: 12px; }
+                #orion-ui .settings-row-label { min-width: 0; }
                 #orion-ui .settings-row:last-child {
                     border-bottom: none;
                 }
@@ -642,7 +662,7 @@
                     display: flex;
                     gap: 10px;
                     padding: 8px 10px 11px;
-                    margin-bottom: 6px;
+                    margin-bottom: var(--orion-row-gap);
                     align-items: center;
                     background: var(--orion-bg-secondary-alt);
                     border-radius: 4px;
@@ -769,7 +789,7 @@
                     height: 28px;
                     padding: 0 10px;
                     border: none;
-                    border-radius: 3px;
+                    border-radius: var(--orion-control-radius);
                     font-size: 12px;
                     font-weight: 500;
                     cursor: pointer;
@@ -855,7 +875,7 @@
                 #orion-ui .picker-quest-list {
                     display: flex;
                     flex-direction: column;
-                    gap: 4px;
+                    gap: var(--orion-row-gap);
                     flex: 1 1 auto;
                     min-height: 80px;
                     overflow-y: auto;
@@ -864,7 +884,7 @@
                 #orion-ui .quest-pick {
                     display: flex;
                     gap: 10px;
-                    padding: 7px 10px;
+                    padding: 8px 10px;
                     background: var(--orion-bg-secondary-alt);
                     border-radius: 4px;
                     border: 1px solid var(--orion-border);
@@ -971,7 +991,7 @@
                     height: 32px;
                     padding: 0 12px;
                     border: none;
-                    border-radius: 3px;
+                    border-radius: var(--orion-control-radius);
                     font-size: 13px;
                     font-weight: 500;
                     cursor: pointer;
@@ -1006,6 +1026,76 @@
                     cursor: not-allowed;
                 }
 
+                #orion-ui .empty-state {
+                    text-align: center;
+                    padding: 24px 12px;
+                    color: var(--orion-text-muted);
+                    font-size: 13px;
+                }
+
+                /* Compact read-only snapshot, styled as a native Orion section. */
+                #orion-availability {
+                    flex: 0 0 auto;
+                    border-top: 1px solid var(--orion-border);
+                    padding: 7px 12px 8px;
+                    color: var(--orion-text-normal);
+                }
+                #orion-availability[hidden] { display: none; }
+                #orion-availability summary {
+                    cursor: pointer;
+                    color: var(--orion-header-primary);
+                    font-size: 12px;
+                    font-weight: 600;
+                    line-height: 18px;
+                }
+                #orion-availability summary:focus-visible {
+                    outline: 2px solid var(--orion-brand);
+                    outline-offset: 2px;
+                    border-radius: 2px;
+                }
+                #orion-availability-meta {
+                    color: var(--orion-text-muted);
+                    font-size: 11px;
+                    margin: 2px 0 4px;
+                }
+                #orion-availability-list {
+                    max-height: 160px;
+                    overflow-y: auto;
+                    margin: 0;
+                    padding: 0;
+                    list-style: none;
+                }
+                #orion-availability-list li {
+                    display: flex;
+                    flex-wrap: wrap;
+                    align-items: baseline;
+                    justify-content: space-between;
+                    column-gap: 12px;
+                    row-gap: 2px;
+                    padding: 4px 0;
+                    border-bottom: 1px solid var(--orion-border);
+                    overflow-wrap: anywhere;
+                }
+                #orion-availability-list li:last-child { border-bottom: 0; }
+                #orion-availability-list .availability-name {
+                    min-width: 0;
+                    overflow-wrap: anywhere;
+                }
+                #orion-availability-list .availability-status {
+                    flex: 0 1 auto;
+                    color: var(--orion-text-muted);
+                    font-size: 11px;
+                    overflow-wrap: anywhere;
+                }
+                #orion-availability-list .availability-status.manual {
+                    color: var(--orion-yellow);
+                }
+                #orion-availability-list .availability-empty {
+                    color: var(--orion-text-muted);
+                    font-size: 12px;
+                    padding: 6px 0 2px;
+                }
+
                 /* Console Output */
                 #orion-logs-wrap {
                     flex: 0 0 auto;
@@ -1023,7 +1113,7 @@
                     align-items: center;
                     height: 26px;
                     padding: 0 12px;
-                    font-size: 11px;
+                    font-size: var(--orion-section-label-size);
                     font-weight: 600;
                     color: var(--orion-header-secondary);
                     border-bottom: 1px solid var(--orion-border);
@@ -1057,7 +1147,7 @@
                 #orion-ui .log-ts {
                     color: var(--orion-text-muted);
                     min-width: 50px;
-                    font-size: 10px;
+                    font-size: 11px;
                     user-select: text;
                     flex-shrink: 0;
                 }
@@ -1113,12 +1203,13 @@
                 #orion-consent .orion-modal {
                     width: 440px;
                     max-width: 92vw;
+                    max-height: 90vh;
+                    overflow-y: auto;
                     background: var(--orion-bg-primary);
                     border: 1px solid var(--orion-border);
                     border-radius: 4px;
                     box-shadow: var(--elevation-high, 0 8px 16px rgba(0, 0, 0, 0.24));
                     color: var(--orion-text-normal);
-                    overflow: hidden;
                 }
                 #orion-consent .orion-modal-head {
                     padding: 16px 16px 0;
@@ -1217,10 +1308,11 @@
                         </div>
                     </div>
                     <div id="orion-controls">
-                        <button type="button" class="ctrl-btn icon-only" id="orion-goto-quests" title="Open Quests Home">${ICONS.COMPASS}</button>
-                        <button type="button" class="ctrl-btn icon-only active" id="orion-toggle-logs" title="Toggle Console">${ICONS.TERM}</button>
-                        <button type="button" class="ctrl-btn icon-only" id="orion-opts" title="Settings">${ICONS.OPT}</button>
-                        <button type="button" class="ctrl-btn icon-only ctrl-hide" id="orion-close" title="Hide (Shift + .)">${ICONS.MINIMIZE}</button>
+                        <button type="button" class="ctrl-btn icon-only" id="orion-refresh" title="Refresh available quests" aria-label="Refresh available quests">${ICONS.REFRESH}</button>
+                        <button type="button" class="ctrl-btn icon-only" id="orion-goto-quests" title="Open Quests Home" aria-label="Open Quests Home">${ICONS.COMPASS}</button>
+                        <button type="button" class="ctrl-btn icon-only" id="orion-toggle-logs" title="Toggle Console" aria-label="Toggle Console">${ICONS.TERM}</button>
+                        <button type="button" class="ctrl-btn icon-only" id="orion-opts" title="Settings" aria-label="Settings">${ICONS.OPT}</button>
+                        <button type="button" class="ctrl-btn icon-only ctrl-hide" id="orion-close" title="Hide (Shift + .)" aria-label="Hide (Shift + .)">${ICONS.MINIMIZE}</button>
                         <button type="button" class="ctrl-btn ctrl-stop" id="orion-stop" title="Stop Script">${ICONS.STOP} Stop</button>
                     </div>
                 </div>
@@ -1264,8 +1356,13 @@
                         <span><kbd class="orion-kbd">Shift</kbd> + <kbd class="orion-kbd">.</kbd></span>
                     </div>
                 </div>
-                <div id="orion-body"><div style="text-align:center; padding:28px 16px; color:var(--orion-text-muted); font-size:13px;">Initializing...</div></div>
-                <div id="orion-logs-wrap">
+                <div id="orion-body"><div class="empty-state">Initializing...</div></div>
+                <details id="orion-availability" hidden>
+                    <summary id="orion-availability-title">Available quests</summary>
+                    <div id="orion-availability-meta" aria-live="polite"></div>
+                    <ul id="orion-availability-list" aria-label="Locally available quests"></ul>
+                </details>
+                <div id="orion-logs-wrap" style="display: none;">
                     <div id="orion-logs-head">
                         <span>Console</span>
                         <span class="logs-clear-btn" id="orion-clear-logs">Clear</span>
@@ -1546,7 +1643,7 @@
             if (document.getElementById('orion-picker-form')) return;
             const body = document.getElementById('orion-body');
             if (!body) return;
-            if (!this.tasks.size) return body.innerHTML = `<div style="text-align:center; padding:28px 16px; color:var(--orion-text-muted); font-size:13px;">Waiting for tasks...</div>`;
+            if (!this.tasks.size) return body.innerHTML = `<div class="empty-state">Waiting for tasks...</div>`;
 
             const sorted = [...this.tasks.entries()].sort((a, b) => {
                 const ta = a[1], tb = b[1];
@@ -1580,9 +1677,9 @@
                     t.status === 'RUNNING' ? 'Running' :
                     t.status === 'QUEUE' ? 'Queued' :
                     t.status === 'PENDING' ? 'Pending' :
-                    t.status === 'FAILED' ? 'Failed' :
+                    t.status === 'FAILED' ? 'Failed · manual completion required' :
                     t.status;
-                let progressLabel = t.pending ? 'Waiting in queue' : t.failed ? 'Aborted' : 'Progress';
+                let progressLabel = t.pending ? 'Waiting in queue' : t.failed ? 'Manual completion required' : 'Progress';
                 const unit = t.type === 'ACHIEVEMENT' ? '' : 's';
 
                 let actionBtn = '';
@@ -1728,7 +1825,7 @@
                         ` : ''}
 
                         <div id="orion-quest-list" class="picker-quest-list">${items.map(buildCard).join('')}
-                            <div id="orion-no-quests" style="display: none; margin: auto; padding: 24px 0; text-align: center; color: var(--orion-text-muted); font-size: 13px;">
+                            <div id="orion-no-quests" class="empty-state" style="display: none; margin: auto;">
                                 No matching quests
                             </div>
                         </div>
@@ -3062,7 +3159,8 @@
         if (!loadModules()) return Logger.log('[System] Failed to load Discord modules. Aborting.', 'err');
 
         const getQuests = () => {
-            const q = Mods.QuestStore.quests;
+            const q = Mods.QuestStore?.quests;
+            if (!q) return [];
             return q instanceof Map ? [...q.values()] : Object.values(q);
         };
 
@@ -3073,6 +3171,119 @@
             }
         }
         if (!RUNTIME.running) return;
+
+        // Read-only view of the current client-side QuestStore snapshot.
+        // The same rule is used on every manual/automatic refresh; it never starts work.
+        const readEligibleQuests = (entries, isExpired, isCompleted, excludedId) => {
+            const seen = new Set();
+            const eligible = [];
+            for (const q of entries) {
+                if (!q || q.id == null || q.id === excludedId || isCompleted(q) || isExpired(q)) continue;
+                const id = String(q.id);
+                if (seen.has(id)) continue;
+                seen.add(id);
+                eligible.push(q);
+            }
+            return eligible;
+        };
+        const getQuestName = q => {
+            const name = q?.config?.messages?.questName;
+            return typeof name === 'string' && name.trim() ? name.trim() : String(q?.id ?? 'Quest details unavailable');
+        };
+        const listUnrepresentedQuests = (eligible, taskIds) => {
+            const represented = new Set([...taskIds].map(id => String(id)));
+            return eligible.filter(q => !represented.has(String(q.id)));
+        };
+        const getAvailabilityStatus = (q, task, skipped, outcome) => (
+            skipped.has(q.id) || outcome === 'failed' || task?.failed || task?.status === 'FAILED'
+                ? 'Failed · manual completion required'
+                : 'Available'
+        );
+        const initialEntries = getQuests();
+        const initialEligible = readEligibleQuests(
+            initialEntries,
+            q => !notExpired(q),
+            q => !!q.userStatus?.completedAt || Tasks.outcomes.get(q.id) === 'completed',
+            CONST.ID
+        );
+        let knownQuestIds = new Set(initialEligible.map(q => String(q.id)));
+
+        const refreshButton = document.getElementById('orion-refresh');
+        const renderAvailability = (entries, eligible, reveal) => {
+            const panel = document.getElementById('orion-availability');
+            const heading = document.getElementById('orion-availability-title');
+            const list = document.getElementById('orion-availability-list');
+            const meta = document.getElementById('orion-availability-meta');
+            if (!panel || !heading || !list || !meta) return;
+            if (reveal) { panel.hidden = false; panel.open = true; }
+            if (panel.hidden) return;
+
+            const visible = listUnrepresentedQuests(eligible, Logger.tasks.keys());
+            const activeCount = eligible.length - visible.length;
+            heading.textContent = 'Available quests (' + visible.length + ')';
+            const refreshedAt = new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+            meta.textContent = 'Local snapshot · ' + refreshedAt + (activeCount ? ' · ' + activeCount + ' shown above' : '');
+
+            const fragment = document.createDocumentFragment();
+            for (const q of visible) {
+                const row = document.createElement('li');
+                const title = document.createElement('span');
+                title.className = 'availability-name';
+                title.textContent = getQuestName(q);
+                const status = document.createElement('span');
+                status.className = 'availability-status';
+                const task = Logger.tasks.get(q.id);
+                status.textContent = getAvailabilityStatus(q, task, Tasks.skipped, Tasks.outcomes.get(q.id));
+                if (status.textContent.startsWith('Failed')) status.classList.add('manual');
+                row.append(title, status);
+                fragment.append(row);
+            }
+            if (!visible.length) {
+                const empty = document.createElement('li');
+                empty.className = 'availability-empty';
+                empty.textContent = !entries.length
+                    ? 'Quest list is empty in this local snapshot.'
+                    : !eligible.length
+                        ? 'No eligible quests in this local snapshot.'
+                        : 'All eligible quests are already shown above.';
+                fragment.append(empty);
+            }
+            list.replaceChildren(fragment);
+        };
+        const checkForNewQuests = (manual = false) => {
+            if (!RUNTIME.running) return;
+            const entries = getQuests();
+            const eligible = readEligibleQuests(
+                entries,
+                q => !notExpired(q),
+                q => !!q.userStatus?.completedAt || Tasks.outcomes.get(q.id) === 'completed',
+                CONST.ID
+            );
+            const fresh = eligible.filter(q => !knownQuestIds.has(String(q.id)));
+            knownQuestIds = new Set(eligible.map(q => String(q.id)));
+
+            // Rebuild only the snapshot panel. Logger.render() owns task cards and cannot overwrite it.
+            renderAvailability(entries, eligible, manual || fresh.length > 0);
+            if (manual) {
+                const detail = !entries.length
+                    ? 'local snapshot is empty'
+                    : !eligible.length
+                        ? 'no eligible quests'
+                        : fresh.length
+                            ? 'newly eligible=' + fresh.length
+                            : 'no newly eligible quests';
+                Logger.log('[Refresh] Local snapshot: entries=' + entries.length + ', eligible=' + eligible.length + '; ' + detail + '. No server request.', 'info');
+            } else if (fresh.length) {
+                Logger.log('[Refresh] ' + fresh.length + ' newly available quest' + (fresh.length === 1 ? '' : 's') + ' in the local snapshot.', 'info');
+            }
+        };
+        const manualRefresh = () => checkForNewQuests(true);
+        refreshButton?.addEventListener('click', manualRefresh);
+        const refreshTimer = setInterval(() => checkForNewQuests(false), 4 * 60 * 60 * 1000);
+        RUNTIME.cleanups.add(() => {
+            clearInterval(refreshTimer);
+            refreshButton?.removeEventListener('click', manualRefresh);
+        });
 
         const allQuests = getQuests();
         let quests = allQuests.filter(q =>
